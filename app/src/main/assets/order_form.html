@@ -468,6 +468,9 @@
       background: #F7F4EC;
     }
 
+    .oef-sign-bar { margin-top: 10px; background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: 10px 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .oef-sign-bar .oef-field { flex: 1 1 130px; }
+    .oef-sign-bar .oef-field input { font-size: 16px; padding: 8px 8px; border: none; border-bottom: 2px solid var(--rule); text-transform: uppercase; }
     /* ---------- Grand total ---------- */
     .oef-gt-bar {
       margin-top: 12px;
@@ -849,6 +852,21 @@
     </div>
   </div>
 
+  <div class="oef-sign-bar">
+  <div class="oef-field">
+    <label for="oefMadeBy">Made by</label>
+    <input type="text" id="oefMadeBy" list="oefNameList" placeholder="SELECT OR TYPE" autocomplete="off" />
+  </div>
+  <div class="oef-field">
+    <label for="oefCheckedBy">Checked by</label>
+    <input type="text" id="oefCheckedBy" list="oefNameList" placeholder="SELECT OR TYPE" autocomplete="off" />
+  </div>
+  <datalist id="oefNameList">
+    <option value="DS"></option>
+    <option value="SK"></option>
+    <option value="KK"></option>
+  </datalist>
+  </div>
   <div class="oef-gt-bar">
     <div>
       <div class="oef-gt-label">Grand Total</div>
@@ -894,6 +912,8 @@
   const dateInput = root.querySelector('#oefDate');
   const customerInput = root.querySelector('#oefCustomer');
   const cityInput = root.querySelector('#oefCity');
+  const madeByInput = root.querySelector('#oefMadeBy');
+  const checkedByInput = root.querySelector('#oefCheckedBy');
   const tabsBar = root.querySelector('#oefTabs');
   const MAX_LISTS = 10;
 
@@ -903,6 +923,8 @@
   }
   enforceUpper(customerInput);
   enforceUpper(cityInput);
+  enforceUpper(madeByInput);
+  enforceUpper(checkedByInput);
   const statusEl = root.querySelector('#oefStatus');
   const gtEl = root.querySelector('#oefGT');
   const gtMetaEl = root.querySelector('#oefGtMeta');
@@ -978,6 +1000,8 @@
       city: '',
       cartonsCount: '',
       cartonsPrice: '',
+      madeBy: '',
+      checkedBy: '',
       gstOn: false,
       gstAmount: ''
     };
@@ -1000,6 +1024,8 @@
     L.cartonsCount = cartonsCountInput.value;
     L.cartonsPrice = cartonsPriceInput.value;
     L.gstOn = gstToggleInput.checked;
+    L.madeBy = madeByInput.value;
+    L.checkedBy = checkedByInput.value;
     L.gstAmount = gstAmountInput.value;
   }
 
@@ -1015,6 +1041,8 @@
     cartonsCountInput.value = L.cartonsCount;
     cartonsPriceInput.value = L.cartonsPrice;
     gstToggleInput.checked = L.gstOn;
+    madeByInput.value = L.madeBy;
+    checkedByInput.value = L.checkedBy;
     gstAmountInput.value = L.gstAmount;
     gstAmountInput.disabled = !gstToggleInput.checked;
     updateGstToggleText();
@@ -1547,6 +1575,8 @@
   dateInput.addEventListener('input', save);
   customerInput.addEventListener('input', () => { save(); renderTabs(); });
   cityInput.addEventListener('input', save);
+  madeByInput.addEventListener('input', save);
+  checkedByInput.addEventListener('input', save);
 
   // Resets only the active tab's list — the other open tabs (if any) are
   // untouched.
