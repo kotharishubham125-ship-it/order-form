@@ -1578,6 +1578,24 @@
   //    pages of a multi-page order, which hold a full ROWS_PER_PAGE items but
   //    carry no footer, so the bigger spacing comfortably fills ~95% of the
   //    page without risking overflow.
+  function cartonWords(v) {
+  const n = parseInt(v || '0', 10);
+  if (!isFinite(n) || n < 0 || n > 999999) return '';
+  if (n === 0) return 'ZERO';
+  const ones = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN', 'SEVENTEEN', 'EIGHTEEN', 'NINETEEN'];
+  const tens = ['', '', 'TWENTY', 'THIRTY', 'FORTY', 'FIFTY', 'SIXTY', 'SEVENTY', 'EIGHTY', 'NINETY'];
+  function below1000(x) {
+    let s = '';
+    if (x >= 100) { s += ones[Math.floor(x / 100)] + ' HUNDRED'; x = x % 100; if (x) s += ' '; }
+    if (x >= 20) { s += tens[Math.floor(x / 10)]; if (x % 10) s += ' ' + ones[x % 10]; }
+    else if (x > 0) s += ones[x];
+    return s;
+  }
+  let out = '';
+  if (n >= 1000) { out = below1000(Math.floor(n / 1000)) + ' THOUSAND'; if (n % 1000) out += ' '; }
+  out += below1000(n % 1000);
+  return out;
+  }
   const ROWS_PER_PAGE = 20;
 
   function mergedDesc(r) {
@@ -1757,7 +1775,7 @@
         const cartRow = document.createElement('tr');
         cartRow.className = 'oef-pp-compact-row';
         cartRow.innerHTML =
-          '<td colspan="7" class="oef-pp-footer-label">No. of Cartons: ' + escapeHtml(cartonsCount || '0') + '</td>' +
+          '<td colspan="7" class="oef-pp-footer-label">' + cartonWords(cartonsCount) + ' no. of carton: ' + escapeHtml(cartonsCount || '0') + '</td>' +
           '<td class="oef-num">' + fmt(cartonsAmt) + '</td>';
         footerBody.appendChild(cartRow);
 
