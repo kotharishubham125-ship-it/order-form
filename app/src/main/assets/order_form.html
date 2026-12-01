@@ -645,9 +645,13 @@
       .oef-pp-col-desc { width: auto; }
       .oef-pp-col-box { width: 8mm; }
       .oef-pp-col-qty { width: 11mm; }
+      .oef-pp-col-qpb { width: 11mm; }
+      table.oef-pp-table th.oef-pp-col-qpb { font-size: 6pt; letter-spacing: 0; }
+      table.oef-pp-table th.oef-pp-col-sr { font-size: 6pt; letter-spacing: 0; padding-left: 0; padding-right: 0; }
+      .oef-print-page.oef-dense table.oef-pp-table th.oef-pp-col-sr { font-size: 6pt; letter-spacing: 0; padding-left: 0; padding-right: 0; }
+      .oef-print-page.oef-dense table.oef-pp-table th.oef-pp-col-qpb { font-size: 6pt; }
       .oef-pp-col-unit { width: 10mm; }
       .oef-pp-col-rate { width: 13mm; }
-      .oef-pp-col-type { width: 9mm; text-align: center; white-space: nowrap; }
       .oef-pp-col-sub { width: 24mm; }
       td.oef-pp-col-type { text-align: center; white-space: nowrap; }
       .oef-pp-subtotal-row td {
@@ -807,8 +811,7 @@
           <th class="oef-col-doz oef-num">Qty</th>
           <th class="oef-col-unit" style="text-align:center;">Unit</th>
           <th class="oef-col-rate oef-num" title="Rate (₹)">Rate</th>
-          <th class="oef-col-type" style="text-align:center;">Type</th>
-          <th class="oef-col-sub oef-num" title="Subtotal (₹)">Amount</th>
+                    <th class="oef-col-sub oef-num" title="Subtotal (₹)">Amount</th>
           <th class="oef-col-del"></th>
         </tr>
       </thead>
@@ -1186,28 +1189,6 @@
     tr.appendChild(tdUnit);
 
     tr.appendChild(makeInputCell(r, 'rate', 'text', tr, true));
-
-    // Type dropdown (Net / Less)
-    const tdType = document.createElement('td');
-    tdType.style.textAlign = 'center';
-    const typeSel = document.createElement('select');
-    typeSel.className = 'oef-type-sel' + (r.type === 'LESS' ? ' oef-type-less' : '');
-    typeSel.dataset.rowId = r.id;
-    typeSel.dataset.field = 'type';
-    if (isRecheckMode) typeSel.disabled = true;
-    TYPES.forEach(t => {
-      const opt = document.createElement('option');
-      opt.value = t; opt.textContent = t === 'NET' ? 'Net' : 'Less';
-      if (t === (r.type || 'NET')) opt.selected = true;
-      typeSel.appendChild(opt);
-    });
-    typeSel.addEventListener('change', (e) => {
-      r.type = e.target.value;
-      typeSel.className = 'oef-type-sel' + (r.type === 'LESS' ? ' oef-type-less' : '');
-      save();
-    });
-    tdType.appendChild(typeSel);
-    tr.appendChild(tdType);
 
     const tdSub = document.createElement('td');
     tdSub.className = 'oef-subtotal-cell';
@@ -1657,11 +1638,11 @@
         '<th class="oef-pp-col-sr">S.No.</th>' +
         '<th class="oef-pp-col-desc">Particulars</th>' +
         '<th class="oef-pp-col-box oef-num">Box</th>' +
+        '<th class="oef-pp-col-qpb oef-num">Qty/Box</th>' +
         '<th class="oef-pp-col-qty oef-num">Qty</th>' +
         '<th class="oef-pp-col-unit">Unit</th>' +
         '<th class="oef-pp-col-rate oef-num">Rate</th>' +
-        '<th class="oef-pp-col-type">Type</th>' +
-        '<th class="oef-pp-col-sub oef-num">Amount</th>' +
+                '<th class="oef-pp-col-sub oef-num">Amount</th>' +
         '</tr>';
       table.appendChild(thead);
 
@@ -1678,10 +1659,10 @@
           '<td>' + globalSr + '</td>' +
           '<td class="oef-pp-desc-cell">' + escapeHtml(mergedDesc(r)) + '</td>' +
           '<td class="oef-num">' + escapeHtml(r.boxes || '') + '</td>' +
+          '<td class="oef-num">' + escapeHtml(r.qpb || '') + '</td>' +
           '<td class="oef-num">' + escapeHtml(r.doz || '') + '</td>' +
           '<td>' + escapeHtml(r.unit || '') + '</td>' +
           '<td class="oef-num">' + escapeHtml(rateFormatted) + '</td>' +
-          '<td class="oef-pp-col-type">' + (isLess ? 'Less' : 'Net') + '</td>' +
           '<td class="oef-num">' + amountText + '</td>';
         tbody.appendChild(tr);
       });
@@ -1717,10 +1698,10 @@
           '<col class="oef-pp-col-sr">' +
           '<col class="oef-pp-col-desc">' +
           '<col class="oef-pp-col-box">' +
+          '<col class="oef-pp-col-qpb">' +
           '<col class="oef-pp-col-qty">' +
           '<col class="oef-pp-col-unit">' +
           '<col class="oef-pp-col-rate">' +
-          '<col class="oef-pp-col-type">' +
           '<col class="oef-pp-col-sub">' +
           '</colgroup>' +
           '<tbody><tr>' +
@@ -1737,10 +1718,10 @@
           '<col class="oef-pp-col-sr">' +
           '<col class="oef-pp-col-desc">' +
           '<col class="oef-pp-col-box">' +
+          '<col class="oef-pp-col-qpb">' +
           '<col class="oef-pp-col-qty">' +
           '<col class="oef-pp-col-unit">' +
           '<col class="oef-pp-col-rate">' +
-          '<col class="oef-pp-col-type">' +
           '<col class="oef-pp-col-sub">' +
           '</colgroup>';
         const footerBody = document.createElement('tbody');
