@@ -878,6 +878,7 @@
   <div class="oef-suggest-box" id="oefSuggestBox" hidden></div>
 
   <div class="oef-navbar" id="oefNavBar" hidden>
+    <button type="button" data-act="prev">◀ Prev</button>
     <button type="button" data-act="up">▲ Row</button>
     <button type="button" data-act="down">▼ Row</button>
     <button type="button" class="oef-next-btn" data-act="next">Next ▶</button>
@@ -1288,6 +1289,13 @@
   }
 
   /* ---------------- Field navigation (keyboard-driven entry) ---------------- */
+  function handlePrev(rId, field) {
+  if (field === 'unit') { focusField(rId, 'doz'); return; }
+  const idx = FIELD_ORDER.indexOf(field);
+  const rowIndex = rows.findIndex(r => r.id === rId);
+  if (idx > 0) { focusField(rId, FIELD_ORDER[idx - 1]); return; }
+  if (rowIndex > 0) focusField(rows[rowIndex - 1].id, 'rate');
+  }
   function focusField(rId, field) {
     if (field === 'unit') {
       const btn = body.querySelector('button[data-row-id="' + rId + '"][data-field="unit"]');
@@ -1361,6 +1369,7 @@
     if (act === 'up') handleUp(currentFocus.rowId, currentFocus.field);
     else if (act === 'down') handleDown(currentFocus.rowId, currentFocus.field);
     else if (act === 'next') handleNext(currentFocus.rowId, currentFocus.field);
+    else if (act === 'prev') handlePrev(currentFocus.rowId, currentFocus.field);
   });
   body.addEventListener('focusout', hideNavBarIfUnfocused);
 
