@@ -732,6 +732,9 @@
         flex: 1 1 auto;
         min-height: 0;
       }
+      .oef-pp-sign { display: flex; justify-content: space-between; gap: 4mm; margin-top: 2mm; font-size: 8pt; font-weight: 400; color: #444; }
+      .oef-pp-sign span { flex: 1 1 0; white-space: nowrap; }
+      .oef-pp-sign span:last-child { text-align: right; }
       .oef-pp-footer-table {
         margin-top: 0;
       }
@@ -1832,6 +1835,14 @@
 
         footerTable.appendChild(footerBody);
         pageDiv.appendChild(footerTable);
+        const signMadeBy = madeByInput.value.trim();
+        const signCheckedBy = checkedByInput.value.trim();
+        const signDiv = document.createElement('div');
+        signDiv.className = 'oef-pp-sign';
+        signDiv.innerHTML =
+          '<span>Made by: ' + escapeHtml(signMadeBy) + '</span>' +
+          '<span>Checked by: ' + escapeHtml(signCheckedBy) + '</span>';
+        pageDiv.appendChild(signDiv);
       }
 
       printRoot.appendChild(pageDiv);
