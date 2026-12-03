@@ -324,6 +324,7 @@
       border-radius: 4px;
     }
     .oef-table input:focus { outline: none; background: var(--amber-soft); }
+    .oef-table input.oef-cell-warn { background: #F6D5CF; outline: 2px solid var(--danger); }
     .oef-table input[readonly] { color: var(--ink); background: transparent; }
     .oef-table input[type="text"].oef-numeric { text-align: right; font-variant-numeric: tabular-nums; }
     .oef-subtotal-cell {
@@ -1268,6 +1269,7 @@
 
     input.addEventListener('input', (e) => {
       r[field] = e.target.value;
+      e.target.classList.remove('oef-cell-warn');
       if (field === 'doz' || field === 'rate') {
         const cell = tr.querySelector('.oef-subtotal-cell');
         if (cell) cell.textContent = fmt(subtotal(r));
@@ -1849,7 +1851,30 @@
     });
   }
 
-  function escapeHtml(s) {
+  function checkEmptyCells() {
+  const problems = [];
+  body.querySelectorAll('.oef-cell-warn').forEach(el => el.classList.remove('oef-cell-warn'));
+  rows.forEach((r, i) => {
+    const touched = [r.boxes, r.qpb, r.doz, r.rate].some(v => String(v || '').trim() !== '');
+    if (!touched) return;
+    const missing = [];
+    if (!String(r.boxes || '').trim()) missing.push('Box');
+    if (!String(r.rate || '').trim()) missing.push('Rate');
+    if (missing.length) {
+      problems.push('Row ' + (i + 1) + ': ' + missing.join(', ') + ' empty');
+      missing.forEach(m => {
+        const f = m === 'Box' ? 'boxes' : 'rate';
+        const el = body.querySelector('input[data-row-id="' + r.id + '"][data-field="' + f + '"]');
+        if (el) el.classList.add('oef-cell-warn');
+      });
+    }
+  });
+  if (!problems.length) return true;
+  const shown = problems.slice(0, 10).join('\n');
+  const more = problems.length > 10 ? '\n...and ' + (problems.length - 10) + ' more' : '';
+  return confirm('Some cells are empty:\n\n' + shown + more + '\n\nOK = print anyway, Cancel = go back and fix.');
+  }
+function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
@@ -1861,6 +1886,7 @@
   // grabbing a mid-rebuild DOM (which looks like the failed-then-retried
   // print jobs / duplicate notifications seen on mobile).
   root.querySelector('#oefPrint').addEventListener('click', () => {
+    if (!checkEmptyCells()) return;
     window.print();
   });
   // Also rebuild if user prints via browser menu (Ctrl+P / Share→Print)
