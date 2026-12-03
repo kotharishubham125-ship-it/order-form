@@ -1875,12 +1875,12 @@ if (hasData) {
     const touched = [r.boxes, r.qpb, r.doz, r.rate].some(v => String(v || '').trim() !== '');
     if (!touched) return;
     const missing = [];
-    if (!String(r.boxes || '').trim()) missing.push('Box');
+    if (!String(r.doz || '').trim()) missing.push('Qty');
     if (!String(r.rate || '').trim()) missing.push('Rate');
     if (missing.length) {
       problems.push('Row ' + (i + 1) + ': ' + missing.join(', ') + ' empty');
       missing.forEach(m => {
-        const f = m === 'Box' ? 'boxes' : 'rate';
+        const f = m === 'Qty' ? 'doz' : 'rate';
         const el = body.querySelector('input[data-row-id="' + r.id + '"][data-field="' + f + '"]');
         if (el) el.classList.add('oef-cell-warn');
       });
