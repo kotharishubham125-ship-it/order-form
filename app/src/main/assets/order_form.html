@@ -782,6 +782,7 @@
       <h1>ORDER AND ESTIMATE FORM</h1>
     </div>
     <div class="oef-status" id="oefStatus">Ready</div>
+    <div class="oef-status" id="oefPrintCount">Printed: 0</div>
   </div>
 
   <div class="oef-meta">
@@ -967,6 +968,11 @@
   let rows = [];
   let rowId = 0;
   let isRecheckMode = false;
+  let printCount = 0;
+function updatePrintCountDisplay() {
+  const el = document.getElementById('oefPrintCount');
+  if (el) el.textContent = 'Printed: ' + printCount;
+  }
   let masterList = DEFAULT_MASTER.slice();
   let activeSuggestRowId = null;
   let currentFocus = null; // { rowId, field }
@@ -1006,6 +1012,7 @@
       cartonsPrice: '',
       madeBy: '',
       checkedBy: '',
+      printCount: 0,
       gstOn: false,
       gstAmount: ''
     };
@@ -1030,6 +1037,7 @@
     L.gstOn = gstToggleInput.checked;
     L.madeBy = madeByInput.value;
     L.checkedBy = checkedByInput.value;
+    L.printCount = printCount;
     L.gstAmount = gstAmountInput.value;
   }
 
@@ -1047,6 +1055,8 @@
     gstToggleInput.checked = L.gstOn;
     madeByInput.value = L.madeBy;
     checkedByInput.value = L.checkedBy;
+    printCount = L.printCount || 0;
+    updatePrintCountDisplay();
     gstAmountInput.value = L.gstAmount;
     gstAmountInput.disabled = !gstToggleInput.checked;
     updateGstToggleText();
@@ -1586,6 +1596,13 @@
   // Resets only the active tab's list — the other open tabs (if any) are
   // untouched.
   root.querySelector('#oefNew').addEventListener('click', () => {
+    const hasData = rows.some(r => [r.desc, r.number, r.boxes, r.qpb, r.doz, r.rate].some(v => String(v || '').trim() !== ''));
+if (hasData) {
+  const msg = printCount === 0
+    ? 'This list has NOT been printed. Clear it anyway?'
+    : 'This list was printed ' + printCount + ' time(s). Clear it anyway?';
+  if (!confirm(msg)) return;
+  }
     if (!confirm('Start a new form? This will clear all current entries in this tab.')) return;
     const fresh = createNewListState();
     fresh.tabId = lists[activeListIndex].tabId; // keep the same tab slot/identity
@@ -1887,6 +1904,9 @@ function escapeHtml(s) {
   // print jobs / duplicate notifications seen on mobile).
   root.querySelector('#oefPrint').addEventListener('click', () => {
     if (!checkEmptyCells()) return;
+    printCount += 1;
+    updatePrintCountDisplay();
+    save();
     window.print();
   });
   // Also rebuild if user prints via browser menu (Ctrl+P / Share→Print)
