@@ -1554,6 +1554,21 @@ function updatePrintCountDisplay() {
     });
   }
   settingsBtn.addEventListener('click', () => { masterModal.hidden = false; renderMasterList(); });
+  [madeByInput, checkedByInput].forEach(sel => {
+  sel.addEventListener('pointerdown', (e) => {
+    const ae = document.activeElement;
+    if (ae && ae !== sel && ae.tagName === 'INPUT') {
+      e.preventDefault();
+      ae.blur();
+      setTimeout(() => {
+        sel.focus();
+        if (typeof sel.showPicker === 'function') {
+          try { sel.showPicker(); } catch (err) {}
+        }
+      }, 350);
+    }
+  });
+});
   const namesBtn = root.querySelector('#oefNamesBtn');
 const namesModal = root.querySelector('#oefNamesModal');
 const namesListBody = root.querySelector('#oefNamesListBody');
