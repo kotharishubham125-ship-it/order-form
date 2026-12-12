@@ -11,6 +11,11 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
+import android.content.Intent
+import android.print.PdfExporter
+import android.widget.Toast
+import androidx.core.content.FileProvider
+import java.io.File
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
@@ -90,6 +95,35 @@ class MainActivity : AppCompatActivity() {
             attributes
         )
     }
+    fun doSharePdf() {
+    try {
+        val dir = File(cacheDir, "shared")
+        dir.mkdirs()
+        val file = File(dir, "Order Form.pdf")
+        val adapter = webView.createPrintDocumentAdapter("Order Form")
+        val attrs = PrintAttributes.Builder()
+            .setMediaSize(PrintAttributes.MediaSize.ISO_A5)
+            .setResolution(PrintAttributes.Resolution("pdf", "pdf", 300, 300))
+            .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+            .build()
+        PdfExporter(adapter, attrs).export(file) { ok ->
+            runOnUiThread {
+                if (ok) {
+                    val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+                    val send = Intent(Intent.ACTION_SEND)
+                    send.type = "application/pdf"
+                    send.putExtra(Intent.EXTRA_STREAM, uri)
+                    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivity(Intent.createChooser(send, "Share order PDF"))
+                } else {
+                    Toast.makeText(this, "Could not create the PDF", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    } catch (e: Exception) {
+        Toast.makeText(this, "Could not create the PDF", Toast.LENGTH_LONG).show()
+    }
+}
     override fun onBackPressed() {
         // Intentionally empty.
     }
@@ -98,6 +132,12 @@ class MainActivity : AppCompatActivity() {
 // JavaScript calls AndroidPrint.requestPrint(),
 // which triggers the Android print system.
 class PrintBridge(private val activity: MainActivity) {
+    @JavascriptInterface
+fun sharePdf() {
+    activity.runOnUiThread {
+        activity.doSharePdf()
+    }
+}
     @JavascriptInterface
     fun requestPrint() {
         activity.runOnUiThread {
