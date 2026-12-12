@@ -472,6 +472,7 @@
     .oef-sign-bar { margin-top: 10px; background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: 10px 14px; display: flex; gap: 10px; flex-wrap: wrap; }
     .oef-sign-bar .oef-field { flex: 1 1 130px; }
     .oef-sign-bar .oef-field input { font-size: 16px; padding: 8px 8px; border: none; border-bottom: 2px solid var(--rule); text-transform: uppercase; }
+    .oef-sign-bar .oef-field select { font-size: 16px; padding: 8px 8px; border: none; border-bottom: 2px solid var(--rule); background: transparent; font-family: inherit; color: var(--ink); }
     /* ---------- Grand total ---------- */
     .oef-gt-bar {
       margin-top: 12px;
@@ -860,11 +861,11 @@
   <div class="oef-sign-bar">
   <div class="oef-field">
     <label for="oefMadeBy">Made by</label>
-    <input type="text" id="oefMadeBy" list="oefNameList" placeholder="SELECT OR TYPE" autocomplete="off" />
+    <select id="oefMadeBy"></select>
   </div>
   <div class="oef-field">
     <label for="oefCheckedBy">Checked by</label>
-    <input type="text" id="oefCheckedBy" list="oefNameList" placeholder="SELECT OR TYPE" autocomplete="off" />
+    <select id="oefCheckedBy"></select> 
   </div>
   <datalist id="oefNameList">
     <option value="DS"></option>
@@ -929,8 +930,6 @@
   }
   enforceUpper(customerInput);
   enforceUpper(cityInput);
-  enforceUpper(madeByInput);
-  enforceUpper(checkedByInput);
   const statusEl = root.querySelector('#oefStatus');
   const gtEl = root.querySelector('#oefGT');
   const gtMetaEl = root.querySelector('#oefGtMeta');
@@ -950,6 +949,35 @@
   const printRoot = root.querySelector('#oefPrintRoot');
 
   const MASTER_KEY = 'oef-master-list';
+  let namesList = ['DS', 'SK', 'KK'];
+function loadNames() {
+  try {
+    const raw = localStorage.getItem('oef-names-list');
+    if (raw) { const a = JSON.parse(raw); if (Array.isArray(a)) namesList = a; }
+  } catch (e) {}
+}
+function saveNames() {
+  try { localStorage.setItem('oef-names-list', JSON.stringify(namesList)); } catch (e) {}
+}
+function fillNameSelect(sel) {
+  const cur = sel.value;
+  sel.innerHTML = '';
+  const blank = document.createElement('option');
+  blank.value = '';
+  blank.textContent = '— none —';
+  sel.appendChild(blank);
+  namesList.forEach(n => {
+    const o = document.createElement('option');
+    o.value = n;
+    o.textContent = n;
+    sel.appendChild(o);
+  });
+  sel.value = cur;
+}
+function refreshNameSelects() {
+  fillNameSelect(madeByInput);
+  fillNameSelect(checkedByInput);
+}
   const DEFAULT_MASTER = ['Hair Claw', 'Hair Clip', 'Rubber Band'];
   const UNITS = ['DOZ', 'GRS', 'PC', 'PKT', 'CRD', 'BOX'];
   const FIELD_ORDER = ['desc', 'number', 'boxes', 'qpb', 'doz', 'rate'];
@@ -1556,6 +1584,8 @@ function updatePrintCountDisplay() {
 
   function load() {
     loadMasterList();
+    loadNames();
+    refreshNameSelects();
     lists = [createNewListState()];
     activeListIndex = 0;
     restoreListIntoActive(0);
