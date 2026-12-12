@@ -882,6 +882,7 @@
 
   <div class="oef-actions">
     <button class="oef-btn primary" id="oefPrint" type="button">Print / Save PDF</button>
+    <button class="oef-btn" id="oefShare" type="button">Share PDF</button>
     <button class="oef-btn danger" id="oefNew" type="button">New Form</button>
   </div>
 
@@ -1911,6 +1912,14 @@ function escapeHtml(s) {
   });
   // Also rebuild if user prints via browser menu (Ctrl+P / Share→Print)
   window.addEventListener('beforeprint', buildPrintPages);
+  root.querySelector('#oefShare').addEventListener('click', () => {
+  if (!checkEmptyCells()) return;
+  if (window.AndroidPrint && typeof AndroidPrint.sharePdf === 'function') {
+    AndroidPrint.sharePdf();
+  } else {
+    alert('Sharing works only in the Android app.');
+  }
+  });
 
   load();
 })();
