@@ -803,6 +803,7 @@
 
   <div class="oef-toolbar">
     <button class="oef-chip-btn" id="oefSettingsBtn" type="button">⚙ Product List</button>
+    <button class="oef-chip-btn" id="oefNamesBtn" type="button">👤 Names</button>
     <button class="oef-chip-btn" id="oefRecheckBtn" type="button">☑ Start Rechecking</button>
   </div>
 
@@ -900,6 +901,18 @@
     </div>
   </div>
 
+  <div class="oef-modal-overlay" id="oefNamesModal" hidden>
+  <div class="oef-modal">
+    <h2>Names List</h2>
+    <p class="oef-modal-sub">These names appear in the Made by and Checked by lists.</p>
+    <div id="oefNamesListBody"></div>
+    <div class="oef-master-add">
+      <input type="text" id="oefNamesNewItem" placeholder="e.g. RK" style="text-transform:uppercase;" />
+      <button id="oefNamesAddBtn" type="button">Add</button>
+    </div>
+    <button class="oef-modal-close" id="oefNamesCloseBtn" type="button">Done</button>
+  </div>
+  </div>
   <div class="oef-suggest-box" id="oefSuggestBox" hidden></div>
 
   <div class="oef-navbar" id="oefNavBar" hidden>
@@ -1541,6 +1554,45 @@ function updatePrintCountDisplay() {
     });
   }
   settingsBtn.addEventListener('click', () => { masterModal.hidden = false; renderMasterList(); });
+  const namesBtn = root.querySelector('#oefNamesBtn');
+const namesModal = root.querySelector('#oefNamesModal');
+const namesListBody = root.querySelector('#oefNamesListBody');
+const namesNewInput = root.querySelector('#oefNamesNewItem');
+function renderNamesList() {
+  namesListBody.innerHTML = '';
+  namesList.forEach((name, i) => {
+    const row = document.createElement('div');
+    row.className = 'oef-master-row';
+    const span = document.createElement('span');
+    span.textContent = name;
+    const delBtn = document.createElement('button');
+    delBtn.textContent = '×';
+    delBtn.type = 'button';
+    delBtn.addEventListener('click', () => {
+      namesList.splice(i, 1);
+      renderNamesList();
+      saveNames();
+      refreshNameSelects();
+    });
+    row.appendChild(span);
+    row.appendChild(delBtn);
+    namesListBody.appendChild(row);
+  });
+}
+namesBtn.addEventListener('click', () => { namesModal.hidden = false; renderNamesList(); });
+root.querySelector('#oefNamesCloseBtn').addEventListener('click', () => { namesModal.hidden = true; });
+root.querySelector('#oefNamesAddBtn').addEventListener('click', () => {
+  const v = namesNewInput.value.trim().toUpperCase();
+  if (!v) return;
+  if (!namesList.some(n => n === v)) namesList.push(v);
+  namesNewInput.value = '';
+  renderNamesList();
+  saveNames();
+  refreshNameSelects();
+});
+namesNewInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); root.querySelector('#oefNamesAddBtn').click(); }
+});
   root.querySelector('#oefMasterCloseBtn').addEventListener('click', () => { masterModal.hidden = true; });
   root.querySelector('#oefMasterAddBtn').addEventListener('click', () => {
     const v = masterNewItemInput.value.trim();
