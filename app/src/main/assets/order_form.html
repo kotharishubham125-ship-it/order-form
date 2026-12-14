@@ -324,6 +324,7 @@
       border-radius: 4px;
     }
     .oef-table input:focus { outline: none; background: var(--amber-soft); }
+    .oef-table input.oef-cell-warn { background: #F6D5CF; outline: 2px solid var(--danger); }
     .oef-table input[readonly] { color: var(--ink); background: transparent; }
     .oef-table input[type="text"].oef-numeric { text-align: right; font-variant-numeric: tabular-nums; }
     .oef-subtotal-cell {
@@ -468,6 +469,10 @@
       background: #F7F4EC;
     }
 
+    .oef-sign-bar { margin-top: 10px; background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: 10px 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .oef-sign-bar .oef-field { flex: 1 1 130px; }
+    .oef-sign-bar .oef-field input { font-size: 16px; padding: 8px 8px; border: none; border-bottom: 2px solid var(--rule); text-transform: uppercase; }
+    .oef-sign-bar .oef-field select { font-size: 16px; padding: 8px 8px; border: none; border-bottom: 2px solid var(--rule); background: transparent; font-family: inherit; color: var(--ink); }
     /* ---------- Grand total ---------- */
     .oef-gt-bar {
       margin-top: 12px;
@@ -645,9 +650,13 @@
       .oef-pp-col-desc { width: auto; }
       .oef-pp-col-box { width: 8mm; }
       .oef-pp-col-qty { width: 11mm; }
+      .oef-pp-col-qpb { width: 11mm; }
+      table.oef-pp-table th.oef-pp-col-qpb { font-size: 6pt; letter-spacing: 0; }
+      table.oef-pp-table th.oef-pp-col-sr { font-size: 6pt; letter-spacing: 0; padding-left: 0; padding-right: 0; }
+      .oef-print-page.oef-dense table.oef-pp-table th.oef-pp-col-sr { font-size: 6pt; letter-spacing: 0; padding-left: 0; padding-right: 0; }
+      .oef-print-page.oef-dense table.oef-pp-table th.oef-pp-col-qpb { font-size: 6pt; }
       .oef-pp-col-unit { width: 10mm; }
       .oef-pp-col-rate { width: 13mm; }
-      .oef-pp-col-type { width: 9mm; text-align: center; white-space: nowrap; }
       .oef-pp-col-sub { width: 24mm; }
       td.oef-pp-col-type { text-align: center; white-space: nowrap; }
       .oef-pp-subtotal-row td {
@@ -725,6 +734,9 @@
         flex: 1 1 auto;
         min-height: 0;
       }
+      .oef-pp-sign { display: flex; justify-content: space-between; gap: 4mm; margin-top: 2mm; font-size: 8pt; font-weight: 400; color: #444; }
+      .oef-pp-sign span { flex: 1 1 0; white-space: nowrap; }
+      .oef-pp-sign span:last-child { text-align: right; }
       .oef-pp-footer-table {
         margin-top: 0;
       }
@@ -771,6 +783,7 @@
       <h1>ORDER AND ESTIMATE FORM</h1>
     </div>
     <div class="oef-status" id="oefStatus">Ready</div>
+    <div class="oef-status" id="oefPrintCount">Printed: 0</div>
   </div>
 
   <div class="oef-meta">
@@ -790,6 +803,7 @@
 
   <div class="oef-toolbar">
     <button class="oef-chip-btn" id="oefSettingsBtn" type="button">⚙ Product List</button>
+    <button class="oef-chip-btn" id="oefNamesBtn" type="button">👤 Names</button>
     <button class="oef-chip-btn" id="oefRecheckBtn" type="button">☑ Start Rechecking</button>
   </div>
 
@@ -807,8 +821,7 @@
           <th class="oef-col-doz oef-num">Qty</th>
           <th class="oef-col-unit" style="text-align:center;">Unit</th>
           <th class="oef-col-rate oef-num" title="Rate (₹)">Rate</th>
-          <th class="oef-col-type" style="text-align:center;">Type</th>
-          <th class="oef-col-sub oef-num" title="Subtotal (₹)">Amount</th>
+                    <th class="oef-col-sub oef-num" title="Subtotal (₹)">Amount</th>
           <th class="oef-col-del"></th>
         </tr>
       </thead>
@@ -846,6 +859,21 @@
     </div>
   </div>
 
+  <div class="oef-sign-bar">
+  <div class="oef-field">
+    <label for="oefMadeBy">Made by</label>
+    <select id="oefMadeBy"></select>
+  </div>
+  <div class="oef-field">
+    <label for="oefCheckedBy">Checked by</label>
+    <select id="oefCheckedBy"></select> 
+  </div>
+  <datalist id="oefNameList">
+    <option value="DS"></option>
+    <option value="SK"></option>
+    <option value="KK"></option>
+  </datalist>
+  </div>
   <div class="oef-gt-bar">
     <div>
       <div class="oef-gt-label">Grand Total</div>
@@ -856,6 +884,7 @@
 
   <div class="oef-actions">
     <button class="oef-btn primary" id="oefPrint" type="button">Print / Save PDF</button>
+    <button class="oef-btn" id="oefShare" type="button">Share PDF</button>
     <button class="oef-btn danger" id="oefNew" type="button">New Form</button>
   </div>
 
@@ -872,9 +901,22 @@
     </div>
   </div>
 
+  <div class="oef-modal-overlay" id="oefNamesModal" hidden>
+  <div class="oef-modal">
+    <h2>Names List</h2>
+    <p class="oef-modal-sub">These names appear in the Made by and Checked by lists.</p>
+    <div id="oefNamesListBody"></div>
+    <div class="oef-master-add">
+      <input type="text" id="oefNamesNewItem" placeholder="e.g. RK" style="text-transform:uppercase;" />
+      <button id="oefNamesAddBtn" type="button">Add</button>
+    </div>
+    <button class="oef-modal-close" id="oefNamesCloseBtn" type="button">Done</button>
+  </div>
+  </div>
   <div class="oef-suggest-box" id="oefSuggestBox" hidden></div>
 
   <div class="oef-navbar" id="oefNavBar" hidden>
+    <button type="button" data-act="prev">◀ Prev</button>
     <button type="button" data-act="up">▲ Row</button>
     <button type="button" data-act="down">▼ Row</button>
     <button type="button" class="oef-next-btn" data-act="next">Next ▶</button>
@@ -890,8 +932,10 @@
   const dateInput = root.querySelector('#oefDate');
   const customerInput = root.querySelector('#oefCustomer');
   const cityInput = root.querySelector('#oefCity');
+  const madeByInput = root.querySelector('#oefMadeBy');
+  const checkedByInput = root.querySelector('#oefCheckedBy');
   const tabsBar = root.querySelector('#oefTabs');
-  const MAX_LISTS = 3;
+  const MAX_LISTS = 10;
 
   // Force uppercase as the user types
   function enforceUpper(input) {
@@ -918,6 +962,35 @@
   const printRoot = root.querySelector('#oefPrintRoot');
 
   const MASTER_KEY = 'oef-master-list';
+  let namesList = ['DS', 'SK', 'KK'];
+function loadNames() {
+  try {
+    const raw = localStorage.getItem('oef-names-list');
+    if (raw) { const a = JSON.parse(raw); if (Array.isArray(a)) namesList = a; }
+  } catch (e) {}
+}
+function saveNames() {
+  try { localStorage.setItem('oef-names-list', JSON.stringify(namesList)); } catch (e) {}
+}
+function fillNameSelect(sel) {
+  const cur = sel.value;
+  sel.innerHTML = '';
+  const blank = document.createElement('option');
+  blank.value = '';
+  blank.textContent = '— none —';
+  sel.appendChild(blank);
+  namesList.forEach(n => {
+    const o = document.createElement('option');
+    o.value = n;
+    o.textContent = n;
+    sel.appendChild(o);
+  });
+  sel.value = cur;
+}
+function refreshNameSelects() {
+  fillNameSelect(madeByInput);
+  fillNameSelect(checkedByInput);
+}
   const DEFAULT_MASTER = ['Hair Claw', 'Hair Clip', 'Rubber Band'];
   const UNITS = ['DOZ', 'GRS', 'PC', 'PKT', 'CRD', 'BOX'];
   const FIELD_ORDER = ['desc', 'number', 'boxes', 'qpb', 'doz', 'rate'];
@@ -937,6 +1010,11 @@
   let rows = [];
   let rowId = 0;
   let isRecheckMode = false;
+  let printCount = 0;
+function updatePrintCountDisplay() {
+  const el = document.getElementById('oefPrintCount');
+  if (el) el.textContent = 'Printed: ' + printCount;
+  }
   let masterList = DEFAULT_MASTER.slice();
   let activeSuggestRowId = null;
   let currentFocus = null; // { rowId, field }
@@ -974,6 +1052,9 @@
       city: '',
       cartonsCount: '',
       cartonsPrice: '',
+      madeBy: '',
+      checkedBy: '',
+      printCount: 0,
       gstOn: false,
       gstAmount: ''
     };
@@ -996,6 +1077,9 @@
     L.cartonsCount = cartonsCountInput.value;
     L.cartonsPrice = cartonsPriceInput.value;
     L.gstOn = gstToggleInput.checked;
+    L.madeBy = madeByInput.value;
+    L.checkedBy = checkedByInput.value;
+    L.printCount = printCount;
     L.gstAmount = gstAmountInput.value;
   }
 
@@ -1011,6 +1095,10 @@
     cartonsCountInput.value = L.cartonsCount;
     cartonsPriceInput.value = L.cartonsPrice;
     gstToggleInput.checked = L.gstOn;
+    madeByInput.value = L.madeBy;
+    checkedByInput.value = L.checkedBy;
+    printCount = L.printCount || 0;
+    updatePrintCountDisplay();
     gstAmountInput.value = L.gstAmount;
     gstAmountInput.disabled = !gstToggleInput.checked;
     updateGstToggleText();
@@ -1187,28 +1275,6 @@
 
     tr.appendChild(makeInputCell(r, 'rate', 'text', tr, true));
 
-    // Type dropdown (Net / Less)
-    const tdType = document.createElement('td');
-    tdType.style.textAlign = 'center';
-    const typeSel = document.createElement('select');
-    typeSel.className = 'oef-type-sel' + (r.type === 'LESS' ? ' oef-type-less' : '');
-    typeSel.dataset.rowId = r.id;
-    typeSel.dataset.field = 'type';
-    if (isRecheckMode) typeSel.disabled = true;
-    TYPES.forEach(t => {
-      const opt = document.createElement('option');
-      opt.value = t; opt.textContent = t === 'NET' ? 'Net' : 'Less';
-      if (t === (r.type || 'NET')) opt.selected = true;
-      typeSel.appendChild(opt);
-    });
-    typeSel.addEventListener('change', (e) => {
-      r.type = e.target.value;
-      typeSel.className = 'oef-type-sel' + (r.type === 'LESS' ? ' oef-type-less' : '');
-      save();
-    });
-    tdType.appendChild(typeSel);
-    tr.appendChild(tdType);
-
     const tdSub = document.createElement('td');
     tdSub.className = 'oef-subtotal-cell';
     tdSub.textContent = fmt(subtotal(r));
@@ -1255,6 +1321,7 @@
 
     input.addEventListener('input', (e) => {
       r[field] = e.target.value;
+      e.target.classList.remove('oef-cell-warn');
       if (field === 'doz' || field === 'rate') {
         const cell = tr.querySelector('.oef-subtotal-cell');
         if (cell) cell.textContent = fmt(subtotal(r));
@@ -1307,6 +1374,13 @@
   }
 
   /* ---------------- Field navigation (keyboard-driven entry) ---------------- */
+  function handlePrev(rId, field) {
+  if (field === 'unit') { focusField(rId, 'doz'); return; }
+  const idx = FIELD_ORDER.indexOf(field);
+  const rowIndex = rows.findIndex(r => r.id === rId);
+  if (idx > 0) { focusField(rId, FIELD_ORDER[idx - 1]); return; }
+  if (rowIndex > 0) focusField(rows[rowIndex - 1].id, 'rate');
+  }
   function focusField(rId, field) {
     if (field === 'unit') {
       const btn = body.querySelector('button[data-row-id="' + rId + '"][data-field="unit"]');
@@ -1380,6 +1454,7 @@
     if (act === 'up') handleUp(currentFocus.rowId, currentFocus.field);
     else if (act === 'down') handleDown(currentFocus.rowId, currentFocus.field);
     else if (act === 'next') handleNext(currentFocus.rowId, currentFocus.field);
+    else if (act === 'prev') handlePrev(currentFocus.rowId, currentFocus.field);
   });
   body.addEventListener('focusout', hideNavBarIfUnfocused);
 
@@ -1479,6 +1554,60 @@
     });
   }
   settingsBtn.addEventListener('click', () => { masterModal.hidden = false; renderMasterList(); });
+  [madeByInput, checkedByInput].forEach(sel => {
+  sel.addEventListener('pointerdown', (e) => {
+    const ae = document.activeElement;
+    if (ae && ae !== sel && ae.tagName === 'INPUT') {
+      e.preventDefault();
+      ae.blur();
+      setTimeout(() => {
+        sel.focus();
+        if (typeof sel.showPicker === 'function') {
+          try { sel.showPicker(); } catch (err) {}
+        }
+      }, 350);
+    }
+  });
+});
+  const namesBtn = root.querySelector('#oefNamesBtn');
+const namesModal = root.querySelector('#oefNamesModal');
+const namesListBody = root.querySelector('#oefNamesListBody');
+const namesNewInput = root.querySelector('#oefNamesNewItem');
+function renderNamesList() {
+  namesListBody.innerHTML = '';
+  namesList.forEach((name, i) => {
+    const row = document.createElement('div');
+    row.className = 'oef-master-row';
+    const span = document.createElement('span');
+    span.textContent = name;
+    const delBtn = document.createElement('button');
+    delBtn.textContent = '×';
+    delBtn.type = 'button';
+    delBtn.addEventListener('click', () => {
+      namesList.splice(i, 1);
+      renderNamesList();
+      saveNames();
+      refreshNameSelects();
+    });
+    row.appendChild(span);
+    row.appendChild(delBtn);
+    namesListBody.appendChild(row);
+  });
+}
+namesBtn.addEventListener('click', () => { namesModal.hidden = false; renderNamesList(); });
+root.querySelector('#oefNamesCloseBtn').addEventListener('click', () => { namesModal.hidden = true; });
+root.querySelector('#oefNamesAddBtn').addEventListener('click', () => {
+  const v = namesNewInput.value.trim().toUpperCase();
+  if (!v) return;
+  if (!namesList.some(n => n === v)) namesList.push(v);
+  namesNewInput.value = '';
+  renderNamesList();
+  saveNames();
+  refreshNameSelects();
+});
+namesNewInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); root.querySelector('#oefNamesAddBtn').click(); }
+});
   root.querySelector('#oefMasterCloseBtn').addEventListener('click', () => { masterModal.hidden = true; });
   root.querySelector('#oefMasterAddBtn').addEventListener('click', () => {
     const v = masterNewItemInput.value.trim();
@@ -1522,6 +1651,8 @@
 
   function load() {
     loadMasterList();
+    loadNames();
+    refreshNameSelects();
     lists = [createNewListState()];
     activeListIndex = 0;
     restoreListIntoActive(0);
@@ -1557,10 +1688,19 @@
   dateInput.addEventListener('input', save);
   customerInput.addEventListener('input', () => { save(); renderTabs(); });
   cityInput.addEventListener('input', save);
+  madeByInput.addEventListener('input', save);
+  checkedByInput.addEventListener('input', save);
 
   // Resets only the active tab's list — the other open tabs (if any) are
   // untouched.
   root.querySelector('#oefNew').addEventListener('click', () => {
+    const hasData = rows.some(r => [r.desc, r.number, r.boxes, r.qpb, r.doz, r.rate].some(v => String(v || '').trim() !== ''));
+if (hasData) {
+  const msg = printCount === 0
+    ? 'This list has NOT been printed. Clear it anyway?'
+    : 'This list was printed ' + printCount + ' time(s). Clear it anyway?';
+  if (!confirm(msg)) return;
+  }
     if (!confirm('Start a new form? This will clear all current entries in this tab.')) return;
     const fresh = createNewListState();
     fresh.tabId = lists[activeListIndex].tabId; // keep the same tab slot/identity
@@ -1588,6 +1728,24 @@
   //    pages of a multi-page order, which hold a full ROWS_PER_PAGE items but
   //    carry no footer, so the bigger spacing comfortably fills ~95% of the
   //    page without risking overflow.
+  function cartonWords(v) {
+  const n = parseInt(v || '0', 10);
+  if (!isFinite(n) || n < 0 || n > 999999) return '';
+  if (n === 0) return 'ZERO';
+  const ones = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN', 'SEVENTEEN', 'EIGHTEEN', 'NINETEEN'];
+  const tens = ['', '', 'TWENTY', 'THIRTY', 'FORTY', 'FIFTY', 'SIXTY', 'SEVENTY', 'EIGHTY', 'NINETY'];
+  function below1000(x) {
+    let s = '';
+    if (x >= 100) { s += ones[Math.floor(x / 100)] + ' HUNDRED'; x = x % 100; if (x) s += ' '; }
+    if (x >= 20) { s += tens[Math.floor(x / 10)]; if (x % 10) s += ' ' + ones[x % 10]; }
+    else if (x > 0) s += ones[x];
+    return s;
+  }
+  let out = '';
+  if (n >= 1000) { out = below1000(Math.floor(n / 1000)) + ' THOUSAND'; if (n % 1000) out += ' '; }
+  out += below1000(n % 1000);
+  return out;
+  }
   const ROWS_PER_PAGE = 20;
 
   function mergedDesc(r) {
@@ -1657,11 +1815,11 @@
         '<th class="oef-pp-col-sr">S.No.</th>' +
         '<th class="oef-pp-col-desc">Particulars</th>' +
         '<th class="oef-pp-col-box oef-num">Box</th>' +
+        '<th class="oef-pp-col-qpb oef-num">Qty/Box</th>' +
         '<th class="oef-pp-col-qty oef-num">Qty</th>' +
         '<th class="oef-pp-col-unit">Unit</th>' +
         '<th class="oef-pp-col-rate oef-num">Rate</th>' +
-        '<th class="oef-pp-col-type">Type</th>' +
-        '<th class="oef-pp-col-sub oef-num">Amount</th>' +
+                '<th class="oef-pp-col-sub oef-num">Amount</th>' +
         '</tr>';
       table.appendChild(thead);
 
@@ -1678,10 +1836,10 @@
           '<td>' + globalSr + '</td>' +
           '<td class="oef-pp-desc-cell">' + escapeHtml(mergedDesc(r)) + '</td>' +
           '<td class="oef-num">' + escapeHtml(r.boxes || '') + '</td>' +
+          '<td class="oef-num">' + escapeHtml(r.qpb || '') + '</td>' +
           '<td class="oef-num">' + escapeHtml(r.doz || '') + '</td>' +
           '<td>' + escapeHtml(r.unit || '') + '</td>' +
           '<td class="oef-num">' + escapeHtml(rateFormatted) + '</td>' +
-          '<td class="oef-pp-col-type">' + (isLess ? 'Less' : 'Net') + '</td>' +
           '<td class="oef-num">' + amountText + '</td>';
         tbody.appendChild(tr);
       });
@@ -1717,10 +1875,10 @@
           '<col class="oef-pp-col-sr">' +
           '<col class="oef-pp-col-desc">' +
           '<col class="oef-pp-col-box">' +
+          '<col class="oef-pp-col-qpb">' +
           '<col class="oef-pp-col-qty">' +
           '<col class="oef-pp-col-unit">' +
           '<col class="oef-pp-col-rate">' +
-          '<col class="oef-pp-col-type">' +
           '<col class="oef-pp-col-sub">' +
           '</colgroup>' +
           '<tbody><tr>' +
@@ -1737,10 +1895,10 @@
           '<col class="oef-pp-col-sr">' +
           '<col class="oef-pp-col-desc">' +
           '<col class="oef-pp-col-box">' +
+          '<col class="oef-pp-col-qpb">' +
           '<col class="oef-pp-col-qty">' +
           '<col class="oef-pp-col-unit">' +
           '<col class="oef-pp-col-rate">' +
-          '<col class="oef-pp-col-type">' +
           '<col class="oef-pp-col-sub">' +
           '</colgroup>';
         const footerBody = document.createElement('tbody');
@@ -1767,7 +1925,7 @@
         const cartRow = document.createElement('tr');
         cartRow.className = 'oef-pp-compact-row';
         cartRow.innerHTML =
-          '<td colspan="7" class="oef-pp-footer-label">No. of Cartons: ' + escapeHtml(cartonsCount || '0') + '</td>' +
+          '<td colspan="7" class="oef-pp-footer-label">' + cartonWords(cartonsCount) + ' no. of carton: ' + escapeHtml(cartonsCount || '0') + '</td>' +
           '<td class="oef-num">' + fmt(cartonsAmt) + '</td>';
         footerBody.appendChild(cartRow);
 
@@ -1794,13 +1952,44 @@
 
         footerTable.appendChild(footerBody);
         pageDiv.appendChild(footerTable);
+        const signMadeBy = madeByInput.value.trim();
+        const signCheckedBy = checkedByInput.value.trim();
+        const signDiv = document.createElement('div');
+        signDiv.className = 'oef-pp-sign';
+        signDiv.innerHTML =
+          '<span>Made by: ' + escapeHtml(signMadeBy) + '</span>' +
+          '<span>Checked by: ' + escapeHtml(signCheckedBy) + '</span>';
+        pageDiv.appendChild(signDiv);
       }
 
       printRoot.appendChild(pageDiv);
     });
   }
 
-  function escapeHtml(s) {
+  function checkEmptyCells() {
+  const problems = [];
+  body.querySelectorAll('.oef-cell-warn').forEach(el => el.classList.remove('oef-cell-warn'));
+  rows.forEach((r, i) => {
+    const touched = [r.boxes, r.qpb, r.doz, r.rate].some(v => String(v || '').trim() !== '');
+    if (!touched) return;
+    const missing = [];
+    if (!String(r.doz || '').trim()) missing.push('Qty');
+    if (!String(r.rate || '').trim()) missing.push('Rate');
+    if (missing.length) {
+      problems.push('Row ' + (i + 1) + ': ' + missing.join(', ') + ' empty');
+      missing.forEach(m => {
+        const f = m === 'Qty' ? 'doz' : 'rate';
+        const el = body.querySelector('input[data-row-id="' + r.id + '"][data-field="' + f + '"]');
+        if (el) el.classList.add('oef-cell-warn');
+      });
+    }
+  });
+  if (!problems.length) return true;
+  const shown = problems.slice(0, 10).join('\n');
+  const more = problems.length > 10 ? '\n...and ' + (problems.length - 10) + ' more' : '';
+  return confirm('Some cells are empty:\n\n' + shown + more + '\n\nOK = print anyway, Cancel = go back and fix.');
+  }
+function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
@@ -1812,10 +2001,22 @@
   // grabbing a mid-rebuild DOM (which looks like the failed-then-retried
   // print jobs / duplicate notifications seen on mobile).
   root.querySelector('#oefPrint').addEventListener('click', () => {
+    if (!checkEmptyCells()) return;
+    printCount += 1;
+    updatePrintCountDisplay();
+    save();
     window.print();
   });
   // Also rebuild if user prints via browser menu (Ctrl+P / Share→Print)
   window.addEventListener('beforeprint', buildPrintPages);
+  root.querySelector('#oefShare').addEventListener('click', () => {
+  if (!checkEmptyCells()) return;
+  if (window.AndroidPrint && typeof AndroidPrint.sharePdf === 'function') {
+    AndroidPrint.sharePdf();
+  } else {
+    alert('Sharing works only in the Android app.');
+  }
+  });
 
   load();
 })();
